@@ -1,236 +1,192 @@
-package codetree;
+package CodeTree_new;
 
-import java.util.*;
-import java.io.*;
-
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.StringTokenizer;
 
 public class WinnerTakesAllMonopoly {
     static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
     static StringTokenizer st;
 
     static int N, M, K;
-    static Monopoly m = new Monopoly();
 
-    static List<Person> pls = new ArrayList<>();
-    static int dieNum = 0;
-    /*
-    00 01 02
-    10 11 12
-    20 21 22
-    */
+    static Ground[][] board;
 
-    static int[] dx = {0, -1, 1, 0, 0};
-    static int[] dy = {0, 0, 0, -1, 1};
+    static ArrayList<Person> pls = new ArrayList<>();
 
-    static class Monopoly {
-        int[][] board;
-        int[][] cnt;
-
-        // 턴 끝에 번호가 가장 작은 플레이어만 살림
-        Map<String, Integer> map = new HashMap<>();
-
-        void setDataBoard() {
-            // 리스트에서 값이 들어오면
-            for (int i = 0; i < N; i++) {
-                for (int k = 0; k < N; k++) {
-                    int num = map.getOrDefault(i + "_" + k, -1);
-                    if (num != -1) {
-                        board[i][k] = num;
-                        cnt[i][k] = K + 1;
-                        pls.get(num).setPosition(i, k);
-                    }
-                }
-            }
-            map.clear();
-        }
-
-        void setMap(int x, int y, int idx) {
-
-            int num = map.getOrDefault(x + "_" + y, -1);
-            if (num == -1) {
-                map.put(x + "_" + y, idx);
-            } else {
-                if (num >= idx) {
-                    // num kill
-                    pls.get(num).state = true;
-                    map.put(x + "_" + y, idx);
-                } else {
-                    // idx kill
-                    pls.get(idx).state = true;
-                }
-                dieNum++;
-            }
-        }
-
-
-        // k 턴이 지나면 해당 칸은 주인 없는 칸으로 변경
-        void removeBoard() {
-            for (int i = 0; i < N; i++) {
-                for (int k = 0; k < N; k++) {
-                    if (cnt[i][k] == 0) continue;
-                    cnt[i][k]--;
-
-                    if (cnt[i][k] == 0) {
-                        board[i][k] = 0;
-                    }
-                }
-            }
-        }
-    }
+    static int[][] P = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     static class Person {
-        int dir = -1;
-        int idx = 0;
-        int x = 0;
-        int y = 0;
-        boolean state = false;
-
-        List<Direction> ls = new ArrayList<>();
-
-        Person(int dir, int idx) {
-            this.dir = dir;
-            this.idx = idx;
-        }
-
-        Person() {
-        }
-
-        void setDir(int dir) {
-            this.dir = dir;
-        }
-
-        void setPosition(int x, int y) {
-            this.x = x;
-            this.y = y;
-        }
-
-        Direction getDirection(int idx) {
-            return ls.get(idx);
-        }
-
-        // 가능한 방향 리스트, 내가 걸어온 리스트 두개가 들어옴
-        // 가능한 방향 리스트의 사이즈가 0 -> 내가 걸어온 리스트
-        void bfs() {
-
-            ArrayList<Pair> ols = new ArrayList<>();
-            ArrayList<Pair> xls = new ArrayList<>();
-
-            for (int i = 1; i < 5; i++) {
-                int nx = x + dx[i];
-                int ny = y + dy[i];
-
-                if (nx < 0 || nx >= N || ny < 0 || ny >= N) continue;
-
-                if (m.board[nx][ny] == 0) {
-                    ols.add(new Pair(nx, ny, i));
-                } else if (m.board[nx][ny] == idx) {
-                    xls.add(new Pair(nx, ny, i));
-                }
-            }
-
-            Pair cur;
-
-            if (ols.isEmpty()) {
-                // 내가 왔던 공간으로
-                cur = nextPosition(xls);
-            } else {
-                cur = nextPosition(ols);
-            }
-
-            m.setMap(cur.x, cur.y, idx);
-        }
-
-        Pair nextPosition(List<Pair> ls) {
-            // 우선 순위에 따라 방향 배정
-
-            // 현재 방향에 따른 우선 순위 값을 가져오고
-            // 내가 이동 가능은 칸중에서 가장 앞에 있는 위치를 반환하면 됨
-
-            Direction direction = getDirection(dir);
-            // 1 2 3 4
-
-            List<Integer> dirLs = new ArrayList<>();
-            dirLs.add(direction.f);
-            dirLs.add(direction.s);
-            dirLs.add(direction.t);
-            dirLs.add(direction.ff);
-
-
-            for (int i = 0; i < dirLs.size(); i++) {
-                for (int k = 0; k < ls.size(); k++) {
-                    if (dirLs.get(i) == ls.get(k).dir) {
-                        this.dir = dirLs.get(i);
-                        return ls.get(k);
-                    }
-                }
-            }
-
-            return new Pair(-1, -1, -1);
-        }
-
-
-    }
-
-    static class Pair {
-        int x, y;
+        int idx;
         int dir;
+        int x;
+        int y;
+        boolean state = true;
+        // 1 up, 2 down, 3 left, 4 right
+        int[][] dirs = new int[5][4];
 
-        Pair(int x, int y, int dir) {
+        public Person(int idx, int dir, int x, int y) {
+            this.idx = idx;
+            this.dir = dir;
             this.x = x;
             this.y = y;
-            this.dir = dir;
+        }
+
+        @Override
+        public String toString() {
+            return "Person{" +
+                    "idx=" + idx +
+                    ", dir=" + dir +
+                    ", x=" + x +
+                    ", y=" + y +
+                    ", state =" + state +
+                    ", dirs=" + Arrays.deepToString(dirs) +
+                    '}';
         }
     }
 
-    static class Direction {
-        int f, s, t, ff;
+    static class Ground {
+        int idx;
+        int turn;
 
-        Direction(int f, int s, int t, int ff) {
-            this.f = f;
-            this.s = s;
-            this.t = t;
-            this.ff = ff;
-        }
-
-        Direction() {
+        public Ground(int idx, int turn) {
+            this.idx = idx;
+            this.turn = turn;
         }
     }
-
 
     public static void main(String[] args) throws IOException {
-        // Please write your code here.
         input();
-        int time = 0;
 
-        for (int i = 0; i < N; i++) {
-            for (int k = 0; k < N; k++) {
-                if (m.board[i][k] != 0) {
-                    m.cnt[i][k] = K;
-                }
+        for(int T = 1; T <= 1000; T++){
+
+//            for(Person p: pls){
+//                System.out.println(p);
+//            }
+//            System.out.println("------");
+
+            move();
+
+            boolean check = false;
+            for(int i = 1; i < pls.size(); i++){
+                if(pls.get(i).state) check = true;
             }
+            if(check == false){
+                System.out.println(T);
+                return;
+            }
+
         }
 
-        for (int i = 0; i < 1005; i++) {
-            for (int k = 1; k < pls.size(); k++) {
-                if (pls.get(k).state) {
-                    continue;
-                }
-                pls.get(k).bfs();
-            }
+        System.out.println(-1);
+    }
 
-            m.setDataBoard();
-            m.removeBoard();
+    private static void solve() {
+        // 이동
+        // 플레이어는 4방향으로 이동
 
-            time++;
+        // 아무도 독점 계약을 안맺은 칸으로 이동
 
-            if (dieNum == pls.size() - 2 && !pls.get(1).state) {
-                break;
-            }
-        }
+        // 그런 칸이 없는 경우 내 계약 칸으로 이동
 
-        System.out.println(time > 1000 ? -1 : time);
+        // 이 떄 이동 가능한 칸이 여러개 가능성
+        // 갈 수 있는 칸 들에서 우선권 대로 이동
+
 
     }
+
+    static void move() {
+        // 이동 후 승자만 남고 땅 계약을 해야함
+
+        for (Person p : pls) {
+            if (!p.state) continue;
+
+
+            boolean check = false;
+            for (int nxt : p.dirs[p.dir]) {
+                int nx = p.x + P[nxt][0];
+                int ny = p.y + P[nxt][1];
+
+
+                if(nx < 0 || nx >= N || ny < 0 || ny >= N) {
+
+                    continue;
+                }
+                if (board[nx][ny].idx != 0) {
+
+                    continue;
+                }
+
+                // 나오는 방향으로 이동
+                // dir 갱신
+                p.x = nx;
+                p.y = ny;
+                p.dir = nxt;
+                check = true;
+                break;
+            }
+
+            // 다만 갈 수 있는 방향이 없으면 내 독점 계약 땅으로 이동
+            if (!check) {
+//                System.out.println("get my " + p.idx);
+                for (int nxt : p.dirs[p.dir]) {
+                    int nx = p.x + P[nxt][0];
+                    int ny = p.y + P[nxt][1];
+
+                    if(nx < 0 || nx >= N || ny < 0 || ny >= N) {
+                        continue;
+                    }
+                    if (board[nx][ny].idx != p.idx) {
+                        continue;
+                    }
+
+                    // 나오는 방향으로 이동
+                    p.x = nx;
+                    p.y = ny;
+                    p.dir = nxt;
+                    break;
+                }
+            }
+        }
+
+
+        // 나랑 같은 영역에 있는 사람 삭제
+        //
+
+        for (int i = 0; i < pls.size() - 1; i++) {
+            if (!pls.get(i).state) continue;
+            for (int k = i + 1; k < pls.size(); k++) {
+                if (!pls.get(k).state) continue;
+                if (pls.get(i).x == pls.get(k).x && pls.get(i).y == pls.get(k).y) {
+                    pls.get(k).state = false;
+                }
+            }
+        }
+
+        // 땅 갱신
+
+        for(int i =0; i < N; i++){
+            for(int k =0; k < N; k++){
+                board[i][k].turn--;
+
+                if(board[i][k].turn == 0){
+                    board[i][k].idx = 0;
+                }
+            }
+        }
+
+        for(Person p : pls){
+            if(!p.state) continue;
+
+            board[p.x][p.y].idx = p.idx;
+            board[p.x][p.y].turn = K;
+        }
+
+    }
+
 
     private static void input() throws IOException {
         st = new StringTokenizer(br.readLine());
@@ -238,40 +194,37 @@ public class WinnerTakesAllMonopoly {
         M = Integer.parseInt(st.nextToken());
         K = Integer.parseInt(st.nextToken());
 
-        m.board = new int[N][N];
-        m.cnt = new int[N][N];
+        board = new Ground[N][N];
+
 
         for (int i = 0; i < N; i++) {
             st = new StringTokenizer(br.readLine());
             for (int k = 0; k < N; k++) {
-                m.board[i][k] = Integer.parseInt(st.nextToken());
-            }
-        }
-
-        st = new StringTokenizer(br.readLine());
-        pls.add(new Person());
-        for (int i = 0; i < M; i++) {
-            pls.add(new Person(Integer.parseInt(st.nextToken()), i + 1));
-        }
-
-        for (int i = 0; i < N; i++) {
-            for (int k = 0; k < N; k++) {
-                if (m.board[i][k] != 0) {
-                    pls.get(m.board[i][k]).setPosition(i, k);
+                board[i][k] = new Ground(Integer.parseInt(st.nextToken()), K);
+                if (board[i][k].idx != 0) {
+                    pls.add(new Person(board[i][k].idx, -1, i, k));
                 }
             }
         }
 
-        for (int i = 1; i <= M; i++) {
-            pls.get(i).ls.add(new Direction());
-            for (int k = 0; k < 4; k++) {
-                st = new StringTokenizer(br.readLine());
-                int f = Integer.parseInt(st.nextToken());
-                int s = Integer.parseInt(st.nextToken());
-                int t = Integer.parseInt(st.nextToken());
-                int ff = Integer.parseInt(st.nextToken());
+        pls.sort((o1, o2) -> {
+            return o1.idx - o2.idx;
+        });
 
-                pls.get(i).ls.add(new Direction(f, s, t, ff));
+        // dir
+        st = new StringTokenizer(br.readLine());
+
+        for (int i = 0; i < M; i++) {
+            pls.get(i).dir = Integer.parseInt(st.nextToken());
+        }
+
+        for (int i = 0; i < M; i++) {
+            for (int dir = 1; dir <= 4; dir++) {
+                st = new StringTokenizer(br.readLine());
+
+                for (int k = 0; k < 4; k++) {
+                    pls.get(i).dirs[dir][k] = Integer.parseInt(st.nextToken());
+                }
             }
         }
     }

@@ -1,40 +1,35 @@
-package codetree;
+package CodeTree_new;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.StringTokenizer;
 
 public class CleaningIsFun {
-    static BufferedReader br;
+    static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
     static StringTokenizer st;
-    static StringBuilder sb;
 
-    static int N;
+    static ArrayList<Integer> ls = new ArrayList<>();
+    static int N, answer;
+
     static int[][] board;
 
-    static int answer = 0;
-
-    static int tAnswer = 0;
-
     /*
-     * 00 01 02 03 04
-     * 10 11 12 13 14
-     * 20 21 22 23 24
-     * 30 31 32 33 34
-     * 40 41 42 43 44
-     *
+     * 00 01 02
+     * 10 11 12
+     * 20 21 22
      * */
     static int[][] P = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
-    static int[][][] P2 = {
-            {{-1, -1, 10}, {-1, 0, 7}, {-1, 1, 1}, {-2, 0, 2}, {1, -1, 10}, {1, 0, 7}, {1, 1, 1}, {2, 0, 2}, {0, -2, 5}, {0, -1, -1}},
-            {{1, -1, 10}, {0, -1, 7}, {-1, -1, 1}, {0, -2, 2}, {1, 1, 10}, {0, 1, 7}, {-1, 1, 1}, {0, 2, 2}, {2, 0, 5}, {1, 0, -1}},
-            {{1, 1, 10}, {1, 0, 7}, {1, -1, 1}, {2, 0, 2}, {-1, 1, 10}, {-1, 0, 7}, {-1, -1, 1}, {-2, 0, 2}, {0, 2, 5}, {0, 1, -1}},
-            {{-1, -1, 10}, {0, -1, 7}, {1, -1, 1}, {0, -2, 2}, {-1, 1, 10}, {0, 1, 7}, {1, 1, 1}, {0, 2, 2}, {-2, 0, 5}, {-1, 0, -1}}
-    };
-
+    static void init() {
+        for (int i = 1; i <= N; i++) {
+            ls.add(i);
+            ls.add(i);
+        }
+        ls.add(N);
+    }
 
     static class Pair {
         int x;
@@ -44,59 +39,28 @@ public class CleaningIsFun {
             this.x = x;
             this.y = y;
         }
+
+        @Override
+        public String toString() {
+            return "Pair{" +
+                    "x=" + x +
+                    ", y=" + y +
+                    '}';
+        }
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws IOException {
         input();
-
         init();
 
         solve();
 
-//        System.out.println(answer);
-
-        for(int i =0; i < N; i++){
-            for(int k =0; k < N; k++){
-                tAnswer -= board[i][k];
-            }
-        }
-
-        System.out.println(tAnswer);
+        System.out.println(answer);
     }
 
     private static void solve() {
-        bfs(N / 2, N / 2);
-    }
+        move();
 
-    private static void bfs(int x, int y) {
-
-
-        int[][] b = new int[N][N];
-
-        int cnt = 1;
-
-        for (Integer nxt : moveLs) {
-
-//            if(cnt == 3) break;
-
-            if (x == 0 && y == 0) break;
-
-            int nx = P[nxt][0] + x;
-            int ny = P[nxt][1] + y;
-
-//            System.out.println(nx + " " + ny);
-
-            calc(nx, ny, nxt);
-
-
-            b[nx][ny] = cnt;
-            cnt++;
-
-            x = nx;
-            y = ny;
-
-
-        }
 
 //        for (int i = 0; i < N; i++) {
 //            for (int k = 0; k < N; k++) {
@@ -104,89 +68,144 @@ public class CleaningIsFun {
 //            }
 //            System.out.println();
 //        }
-
     }
 
-    static void calc(int x, int y, int dir) {
-        int origin = board[x][y];
-        board[x][y] = 0;
+    static void move() {
+        ArrayDeque<Pair> q = new ArrayDeque<>();
+        boolean[][] vis = new boolean[N][N];
 
-        int rest = 0;
+        q.add(new Pair(N / 2, N / 2));
+        vis[N / 2][N / 2] = true;
 
-        for (int[] p : P2[dir]) {
-            int nx = x + p[0];
-            int ny = y + p[1];
+        int dir = 0;
+        int idx = 0;
+        int cnt = 0;
 
-            double v = p[2] * 0.01;
-            int v2 = (int) Math.floor(origin * v);
+        int count = 0;
 
-//            System.out.println(nx + " " + ny + " " + v + " " + v2);
+        while (!q.isEmpty()) {
+            Pair cur = q.removeFirst();
+//            if (count == 3) break;
+//            count++;
 
-            if(p[2] != -1) {
-                rest += v2;
+//            System.out.println(cur);
+
+            if (cnt == ls.get(idx)) {
+                cnt = 0;
+                dir++;
+                idx++;
+                if (dir >= 4) {
+                    dir = 0;
+                }
             }
+            int nx = cur.x + P[dir][0];
+            int ny = cur.y + P[dir][1];
 
+            if (nx < 0 || nx >= N || ny < 0 || ny >= N) continue;
+            if (vis[nx][ny]) continue;
+
+            clean(nx, ny, dir);
+            q.add(new Pair(nx, ny));
+            vis[nx][ny] = true;
+            cnt++;
+        }
+    }
+
+    static void clean(int x, int y, int dir) {
+        /*
+         * 00 01 02 03 04
+         * 10 11 12 13 14
+         * 20 21 22 23 24
+         * 30 31 32 33 34
+         * 40 41 42 43 44
+         * */
+        int[][][] cArr = {
+                // 왼쪽
+                {{-2, 0, 2},
+                {-1, -1, 10}, {-1, 0, 7}, {-1, 1, 1},
+                {0, -2, 5},
+                {1, -1, 10}, {1, 0, 7}, {1, 1, 1},
+                {2, 0, 2},
+                // a
+                {0, -1, 0}},
+
+
+
+                // 아래
+                {
+                    {0,-2,2},
+                    {1,-1,10},{0,-1,7},{-1,-1,1},
+                    {2,0,5},
+                    {1,1,10},{0,1,7},{-1,1,1},
+                    {0,2,2},
+                    // a
+                    {1,0,0}
+                },
+
+                // 오른쪽
+                {
+                    {-2, 0, 2},
+                    {-1, -1, 1}, {-1, 0, 7}, {-1, 1, 10},
+                    {0, 2, 5},
+                    {1, -1, 1}, {1, 0, 7}, {1, 1, 10},
+                    {2, 0, 2},
+                    // a
+                    {0, 1, 0}
+                },
+
+                // 위쪽
+                {
+                        {0,-2,2},
+                        {1,-1,1},{0,-1,7},{-1,-1,10},
+                        {-2,0,5},
+                        {1,1,1},{0,1,7},{-1,1,10},
+                        {0,2,2},
+                        // a
+                        {-1,0,0}
+                }
+        };
+
+
+
+        ArrayDeque<Pair> q = new ArrayDeque<>();
+        q.add(new Pair(x, y));
+
+        int sum = 0;
+
+        int out = 0;
+
+        for (int[] nxt : cArr[dir]) {
+            int nx = x + nxt[0];
+            int ny = y + nxt[1];
 
             if (nx < 0 || nx >= N || ny < 0 || ny >= N) {
-                answer += v2;
+                out += (int) (board[x][y] * (nxt[2] * 0.01));
                 continue;
             }
 
-            if(p[2] == -1){
-//                System.out.println(rest);
+            int r = (int) (board[x][y] * (nxt[2] * 0.01));
 
-                board[nx][ny] += (origin - rest);
-
-            }else {
-
-                board[nx][ny] += v2;
-            }
+//            System.out.println(nx + " " + ny + " " + r);
+            board[nx][ny] += r;
+            sum += r;
         }
 
+        int nx = x + cArr[dir][9][0];
+        int ny = y + cArr[dir][9][1];
 
-    }
 
-    static List<Integer> moveLs = new ArrayList<>();
-
-    static void init() {
-
-        int dir = 0;
-        int cnt = 1;
-
-        int check = 0;
-        int target = 2;
-
-        for (int i = 0; i < N * N; i++) {
-
-            if(moveLs.size() >= N*N) break;
-
-            for (int k = 0; k < cnt; k++) {
-                moveLs.add(dir);
-                check++;
-            }
-
-            if (check == target) {
-                check = 0;
-                target += 2;
-                cnt++;
-            }
-
-            dir++;
-            if (dir >= 4) {
-                dir = 0;
-            }
+        if ((nx >= 0 && nx < N) && (ny >= 0 && ny < N)) {
+            System.out.println(sum);
+            board[nx][ny] += (board[x][y] - sum - out);
+        } else {
+            out += (board[x][y] - sum - out);
         }
-
-//        for(Pair p : moveLs){
-//            System.out.println(p.x + " " + p.y);
-//        }
+        board[x][y] = 0;
+        answer += out;
     }
 
-    private static void input() throws Exception {
-//        System.setIn(new FileInputStream("src/codetree/input.txt"));
-        br = new BufferedReader(new InputStreamReader(System.in));
+    private static void input() throws IOException {
         st = new StringTokenizer(br.readLine());
-
         N = Integer.parseInt(st.nextToken());
 
         board = new int[N][N];
@@ -195,8 +214,6 @@ public class CleaningIsFun {
             st = new StringTokenizer(br.readLine());
             for (int k = 0; k < N; k++) {
                 board[i][k] = Integer.parseInt(st.nextToken());
-
-                tAnswer += board[i][k];
             }
         }
     }
